@@ -39,12 +39,23 @@ src/aoe_retarget_lab/        AoE 适配器和工具
 configs/                     示例配置
 experiments/                 本地实验输出
 docs/                        中英双语文档
-third_party/                 setup 后生成的本地上游 clone，已 gitignore
+third_party/                 Git 中不存在；由 setup 在本机创建
 ```
 
-这个 public 导入包不会 vendor EgoInfinity、Do-as-I-Do、SPIDER、机器人资产、
-模型权重、数据集或生成视频。clone 后运行 `scripts/maintenance/setup_third_party.sh`，
-把第三方包拉到已 gitignore 的 `third_party/`。
+干净的 Git checkout 中有意不包含 `third_party/`。这个 public 导入包不会
+vendor EgoInfinity、Do-as-I-Do、SPIDER、机器人资产、模型权重、数据集或生成
+视频。源码拉取脚本会在本机创建已 gitignore 的目录：
+
+```bash
+# 在 Open-AoE 仓库根目录执行：
+bash aoe-reconstruct-retarget/retarget-lab/scripts/maintenance/setup_third_party.sh
+
+# 或进入 Retarget Lab 目录后执行：
+bash scripts/maintenance/setup_third_party.sh
+```
+
+该 helper 只拉取源码并记录实际 commit，不是完整环境的一键安装器，也不保证
+网络传输无需重试。环境、权重、MANO 文件、数据集和 cache 仍需单独准备。
 
 ## 管线矩阵
 
@@ -70,7 +81,8 @@ traj_<trajectory_6dof>__hand_<hand_source>__retarget_<retargeting>
 
 ## 快速开始
 
-先完成环境安装、拉取第三方包，并配置外部资产路径：
+先完成环境安装、拉取第三方包，并配置外部资产路径。以下命令默认当前目录为
+`aoe-reconstruct-retarget/retarget-lab`：
 
 ```bash
 bash scripts/maintenance/setup_third_party.sh

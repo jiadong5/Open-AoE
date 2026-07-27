@@ -7,9 +7,10 @@
 本文档面向 public 用户，说明如何 clone AoE Retarget Lab、接入自己的
 Open-AoE 数据、安装第三方包并运行 demo。
 
-repo 会保留 `third_party/` 下的源码快照，但不会重新分发数据集、模型权重、
-Hugging Face cache、MANO 文件、conda 环境或生成结果。请按照 Open-AoE 和各
-上游项目的 license 自行准备这些外部资产。
+干净的 Git checkout 中有意不包含 `third_party/` 目录。repo 不会重新分发
+第三方源码、数据集、模型权重、Hugging Face cache、MANO 文件、conda 环境或
+生成结果。源码拉取 helper 可以在本机创建上游 checkout；其他外部资产仍需
+按照 Open-AoE 和各上游项目的 license 自行准备。
 
 ## 1. 系统要求
 
@@ -43,14 +44,46 @@ gcc/g++, cmake, ninja, pkg-config
 ## 2. Clone 本 repo
 
 ```bash
-git clone <AOE_RETARGET_LAB_GIT_URL> aoe-retarget-lab
-cd aoe-retarget-lab
+git clone https://github.com/ant-research/Open-AoE.git
+cd Open-AoE/aoe-reconstruct-retarget/retarget-lab
 
 conda create -y -n aoe-base python=3.10 pip
 conda activate aoe-base
 pip install -e .
 
 export AOE_RETARGET_LAB_ROOT="$PWD"
+```
+
+### 2.1. 拉取本机第三方源码
+
+在 Retarget Lab 目录执行：
+
+```bash
+bash scripts/maintenance/setup_third_party.sh
+```
+
+或在 Open-AoE 仓库根目录执行：
+
+```bash
+bash aoe-reconstruct-retarget/retarget-lab/scripts/maintenance/setup_third_party.sh
+```
+
+执行前看不到 `third_party/` 是正常现象。该 helper 会创建目录并拉取
+EgoInfinity、Do-as-I-Do（包括其配置的 submodule）和 SPIDER，并把实际
+revision 写入 `third_party/THIRD_PARTY_LOCK.tsv`。
+
+该 helper 只管理源码 checkout，不会创建 Conda 环境、安装全部 Python/CUDA
+依赖、下载模型或 MANO 文件，也不会填充 Hugging Face cache。网络异常可能
+中断 clone、fetch 或 submodule 操作；排除网络问题后应重新执行命令，不能把
+不完整的 `third_party/` 视为成功安装。
+
+正式复现时应显式指定不可变 commit，不要依赖可能移动的 branch：
+
+```bash
+EGOINFINITY_REF=<commit> \
+DO_AS_I_DO_REF=<commit> \
+SPIDER_REF=<commit> \
+bash scripts/maintenance/setup_third_party.sh
 ```
 
 ## 3. 配置本机路径

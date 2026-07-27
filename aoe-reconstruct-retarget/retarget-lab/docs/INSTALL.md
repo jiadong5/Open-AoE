@@ -7,10 +7,12 @@ Navigation: [README](../README.md) | [API](API.md) | [Principles](PRINCIPLES.md)
 This guide is for public users who want to clone AoE Retarget Lab, connect
 their own Open-AoE data, install third-party packages, and run the demo scripts.
 
-The repository does not vendor third-party source trees, datasets, model
-weights, Hugging Face caches, MANO assets, conda environments, or generated
-experiment outputs. Obtain those assets according to the licenses of Open-AoE
-and each upstream project.
+The clean Git checkout intentionally has no `third_party/` directory. The
+repository does not vendor third-party source trees, datasets, model weights,
+Hugging Face caches, MANO assets, conda environments, or generated experiment
+outputs. A source-fetch helper can create machine-local upstream checkouts, but
+all external assets must still be obtained according to the licenses of
+Open-AoE and each upstream project.
 
 ## 1. System Requirements
 
@@ -44,14 +46,50 @@ Install only the environments needed for the pipelines you plan to run.
 ## 2. Clone This Repo
 
 ```bash
-git clone <AOE_RETARGET_LAB_GIT_URL> aoe-retarget-lab
-cd aoe-retarget-lab
+git clone https://github.com/ant-research/Open-AoE.git
+cd Open-AoE/aoe-reconstruct-retarget/retarget-lab
 
 conda create -y -n aoe-base python=3.10 pip
 conda activate aoe-base
 pip install -e .
 
 export AOE_RETARGET_LAB_ROOT="$PWD"
+```
+
+### 2.1. Fetch Machine-Local Third-Party Sources
+
+From the Retarget Lab directory:
+
+```bash
+bash scripts/maintenance/setup_third_party.sh
+```
+
+Or, from the Open-AoE repository root:
+
+```bash
+bash aoe-reconstruct-retarget/retarget-lab/scripts/maintenance/setup_third_party.sh
+```
+
+It is expected that `third_party/` does not exist before this command. The
+helper creates it and fetches EgoInfinity, Do-as-I-Do (including its configured
+submodules), and SPIDER. It records the resolved revisions in
+`third_party/THIRD_PARTY_LOCK.tsv`.
+
+This helper manages source checkouts only. It does not create Conda
+environments, install all Python/CUDA dependencies, download model or MANO
+assets, or populate Hugging Face caches. Network errors can interrupt clone,
+fetch, or submodule operations; resolve the connectivity issue and rerun the
+command. Do not treat a partially populated `third_party/` directory as a
+successful setup.
+
+For a formal reproduction, explicitly provide immutable revisions instead of
+relying on a moving branch:
+
+```bash
+EGOINFINITY_REF=<commit> \
+DO_AS_I_DO_REF=<commit> \
+SPIDER_REF=<commit> \
+bash scripts/maintenance/setup_third_party.sh
 ```
 
 ## 3. Configure Local Paths

@@ -16,6 +16,15 @@ AoE RGB/annotation
 Third-party backends, weights, datasets, caches, and generated experiments are
 not vendored. Backend source trees remain upstream-owned; this repository
 provides input conversion, orchestration, provenance checks, and review tools.
+The clean checkout therefore has no `third_party/` directory. From the
+Open-AoE repository root, create machine-local source checkouts with:
+
+```bash
+bash aoe-reconstruct-retarget/retarget-lab/scripts/maintenance/setup_third_party.sh
+```
+
+This helper fetches source code only; it is not a complete environment
+installer and network transfers may require retry.
 
 ## Start here
 
