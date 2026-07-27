@@ -4,8 +4,7 @@ Language: **English** | [中文](REPRODUCTION_PRACTICES.zh-CN.md)
 
 This guide distills practices that transfer across clean-machine reproductions.
 It intentionally excludes machine names, individual run histories, measured
-failure values, and archive hashes. For scene selection and data quality, see
-[AoE Dataset Selection, Reconstruction, and Retargeting Practices](AOE_DATASET_PRACTICES.md).
+failure values, and archive hashes.
 
 ## 1. Distinguish Three Kinds of Success
 

@@ -3,8 +3,7 @@
 语言： [English](REPRODUCTION_PRACTICES.md) | **中文**
 
 本文把干净机器复现中可迁移到其他机器的经验整理为操作指南。本文不收录机器名、
-逐次 run、具体指标或归档哈希；数据集选场经验见
-[AoE 数据集筛选、重建与重定向经验](AOE_DATASET_PRACTICES.zh-CN.md)。
+逐次 run、具体指标或归档哈希。
 
 ## 1. 先区分三种“成功”
 

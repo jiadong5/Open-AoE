@@ -152,6 +152,149 @@ HaWoR and Metric3D weights
 
 Keep all of these outside the Git repo.
 
+### 5.1 Choose persistent cache and weight directories
+
+Use a work disk with enough free space. Do not put model caches in a temporary
+home directory or inside a tracked source tree.
+
+```bash
+mkdir -p "$AOE_MODEL_ROOT" "$HF_HOME" "$TORCH_HOME"
+export HF_HUB_CACHE="$HF_HOME/hub"
+export TRANSFORMERS_CACHE="$HF_HOME/hub"
+```
+
+Install and authenticate the current Hugging Face CLI before downloading gated
+models:
+
+```bash
+python -m pip install -U huggingface_hub
+hf auth login
+```
+
+Accept each model's license on its upstream page first. Prefer the upstream
+setup script when one is provided. Otherwise, download a pinned snapshot:
+
+```bash
+hf download <organization/model-repository> \
+  --revision <commit-or-tag> \
+  --local-dir "$AOE_MODEL_ROOT/<model-name>"
+```
+
+Record the repository revision and hash the downloaded files. Do not commit
+tokens, cache directories, checkpoints, or generated hash reports containing
+machine-private paths.
+
+### 5.2 SAM3 and SAM3.1
+
+The two workers use different checkpoints. Populate the shared Hugging Face
+cache while online:
+
+```bash
+HF_HOME="$HF_HOME" hf download facebook/sam3
+HF_HOME="$HF_HOME" hf download facebook/sam3.1
+```
+
+Verify that the expected files are present, then configure explicit paths when
+the worker should not resolve them from the cache:
+
+```bash
+export SAM3_CHECKPOINT=/path/to/sam3.pt
+export SAM3_BPE_PATH="$SAM3_REPO/assets/bpe_simple_vocab_16e6.txt.gz"
+```
+
+Keep `HF_HUB_OFFLINE=0` for the first real load. Only enable offline mode after
+both workers have successfully deserialized their checkpoints.
+
+### 5.3 SAM3D Objects and Fast-SAM3D
+
+Follow the upstream SAM3D Objects download instructions because the checkpoint
+bundle may be gated and its layout is part of the API. Both SAM3D Objects and
+Fast-SAM3D must have a complete local bundle:
+
+```text
+pipeline.yaml
+ss_generator.ckpt / ss_generator.yaml
+slat_generator.ckpt / slat_generator.yaml
+ss_decoder.ckpt / ss_decoder.yaml
+slat_decoder_gs.ckpt / slat_decoder_gs.yaml
+slat_decoder_gs_4.ckpt / slat_decoder_gs_4.yaml
+slat_decoder_mesh.ckpt / slat_decoder_mesh.yaml
+```
+
+Place or symlink the bundle into both configured checkpoint directories:
+
+```bash
+export SAM3D_CHECKPOINT_DIR="$SAM3D_REPO/checkpoints/hf"
+export FASTSAM3D_DIR=/path/to/Fast-SAM3D
+export FASTSAM3D_CHECKPOINT_DIR="$FASTSAM3D_DIR/checkpoints/hf"
+```
+
+The directories may share immutable files through symlinks. Do not copy a
+partially downloaded directory. For strict auditing, create a standard
+`sha256sum` manifest with paths relative to the checkpoint directory:
+
+```bash
+cd "$SAM3D_CHECKPOINT_DIR"
+find . -type f -print0 | sort -z | xargs -0 sha256sum \
+  > "$AOE_MODEL_ROOT/sam3d-checkpoints.sha256"
+cd "$AOE_RETARGET_LAB_ROOT"
+
+export SAM3D_CHECKPOINT_SHA256_MANIFEST="$AOE_MODEL_ROOT/sam3d-checkpoints.sha256"
+export FASTSAM3D_CHECKPOINT_SHA256_MANIFEST="$SAM3D_CHECKPOINT_SHA256_MANIFEST"
+```
+
+### 5.4 EgoInfinity transitive weights
+
+Run the weight setup script shipped by the pinned EgoInfinity checkout rather
+than guessing filenames:
+
+```bash
+cd "$AOE_RETARGET_LAB_ROOT/third_party/EgoInfinity"
+bash scripts/setup_weights.sh
+cd "$AOE_RETARGET_LAB_ROOT"
+```
+
+At minimum, verify the assets used by the stages you enable: detector, WiLoR,
+SAM2, infiller, MANO, MoGe, and MEMFOF/ResNet34 optical flow. Some of these are
+loaded only in later phases, so a successful detector smoke is not a complete
+weight audit. Keep the MoGe and MEMFOF Hugging Face snapshots in `HF_HOME` and
+perform one online load before switching to offline mode.
+
+If the upstream setup places MANO files outside the WiLoR search path, create a
+machine-local symlink or copy as directed by EgoInfinity. MANO assets are
+licensed separately and must not be redistributed by this repository.
+
+### 5.5 DINOv2, GeoCalib, TAPIR, and Open3D compatibility
+
+DINOv2 is loaded as local source by the compatibility launcher:
+
+```bash
+git clone https://github.com/facebookresearch/dinov2.git \
+  "$AOE_RETARGET_LAB_ROOT/third_party/dinov2"
+export DINOV2_LOCAL_REPO="$AOE_RETARGET_LAB_ROOT/third_party/dinov2"
+export DINOV2_REPO_DIR="$DINOV2_LOCAL_REPO"
+```
+
+Install GeoCalib and obtain its checkpoint using its pinned upstream
+instructions. Configure reconstruction-only assets separately:
+
+```bash
+export GEOCALIB_DIR=/path/to/GeoCalib
+export TAPNET_CKPT=/path/to/bootstapir_checkpoint_v2.pt
+```
+
+If the validated SAM3D runtime needs a machine-specific Open3D wheel, install
+it into an isolated target directory and point the Lab boundary shim to it:
+
+```bash
+python -m pip install --target "$AOE_MODEL_ROOT/open3d-compat" \
+  /path/to/validated/open3d.whl
+export SAM3D_OPEN3D_COMPAT_ROOT="$AOE_MODEL_ROOT/open3d-compat"
+```
+
+Do not overwrite the upstream environment globally. The compatibility launcher
+only changes the Open3D import at the affected SAM3D/Fast-SAM3D boundary.
+
 ## 6. EgoInfinity Environment
 
 ```bash
@@ -326,12 +469,28 @@ convert it into the target retargeter format.
 ```bash
 source local_env.sh
 
+python scripts/check_third_party_config.py \
+  --json third_party_config_report.json
+
 $EGOINFINITY_PYTHON -c "import torch, mujoco; print('egoinfinity ok', torch.cuda.is_available())"
 $SAM3_PYTHON -c "import torch; print('sam3 ok', torch.cuda.is_available())"
 $SAM3D_PYTHON -c "import torch; print('sam3d ok', torch.cuda.is_available())"
 $RETARGETING_PYTHON -c "import mujoco, warp; print('dai-retarget ok')"
 $SPIDER_PYTHON -c "import spider, mujoco, mujoco_warp, warp; print('spider ok')"
 ```
+
+The configuration audit checks resolved executables, source directories, the
+complete SAM3D/Fast-SAM3D bundle, and optional SHA manifests. For a migrated
+machine, set `AOE_REQUIRED_EXECUTABLE_ROOT` so that interpreter symlinks cannot
+silently resolve to an old disk:
+
+```bash
+export AOE_REQUIRED_EXECUTABLE_ROOT=/path/to/work-disk/environments
+```
+
+After the online loads pass, repeat the import/model smokes with
+`HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1`. A path-only audit is not a
+replacement for deserializing each model once.
 
 ## 13. Smoke Demo
 

@@ -150,6 +150,141 @@ HaWoR and Metric3D weights
 
 这些文件都应放在 Git repo 外部。
 
+### 5.1 规划持久化 cache 和权重目录
+
+权重和 cache 应放在空间充足的工作盘，不要放在临时 home，也不要写进被 Git
+追踪的源码目录。
+
+```bash
+mkdir -p "$AOE_MODEL_ROOT" "$HF_HOME" "$TORCH_HOME"
+export HF_HUB_CACHE="$HF_HOME/hub"
+export TRANSFORMERS_CACHE="$HF_HOME/hub"
+```
+
+下载 gated 模型前，安装当前 Hugging Face CLI 并登录：
+
+```bash
+python -m pip install -U huggingface_hub
+hf auth login
+```
+
+先在对应模型页面接受许可证。上游提供 setup 脚本时优先使用上游脚本；否则
+下载明确 revision 的 snapshot：
+
+```bash
+hf download <organization/model-repository> \
+  --revision <commit-or-tag> \
+  --local-dir "$AOE_MODEL_ROOT/<model-name>"
+```
+
+记录模型仓库 revision，并对下载文件生成 SHA-256。不要提交 token、cache、
+checkpoint，或包含本机私有路径的 hash 报告。
+
+### 5.2 SAM3 与 SAM3.1
+
+两个 worker 使用不同 checkpoint。联网状态下先填充共享 HF cache：
+
+```bash
+HF_HOME="$HF_HOME" hf download facebook/sam3
+HF_HOME="$HF_HOME" hf download facebook/sam3.1
+```
+
+确认目标文件存在。如果不希望 worker 自行从 cache 解析，可以显式配置：
+
+```bash
+export SAM3_CHECKPOINT=/path/to/sam3.pt
+export SAM3_BPE_PATH="$SAM3_REPO/assets/bpe_simple_vocab_16e6.txt.gz"
+```
+
+第一次真实加载时保持 `HF_HUB_OFFLINE=0`；两个 worker 都成功反序列化权重后，
+再启用离线模式。
+
+### 5.3 SAM3D Objects 与 Fast-SAM3D
+
+SAM3D checkpoint bundle 可能受 gated license 限制，并且目录布局属于接口的一
+部分，因此应按 SAM3D Objects 上游说明下载。SAM3D Objects 和 Fast-SAM3D
+都需要完整的本地 bundle：
+
+```text
+pipeline.yaml
+ss_generator.ckpt / ss_generator.yaml
+slat_generator.ckpt / slat_generator.yaml
+ss_decoder.ckpt / ss_decoder.yaml
+slat_decoder_gs.ckpt / slat_decoder_gs.yaml
+slat_decoder_gs_4.ckpt / slat_decoder_gs_4.yaml
+slat_decoder_mesh.ckpt / slat_decoder_mesh.yaml
+```
+
+将 bundle 放置或软链接到两个配置目录：
+
+```bash
+export SAM3D_CHECKPOINT_DIR="$SAM3D_REPO/checkpoints/hf"
+export FASTSAM3D_DIR=/path/to/Fast-SAM3D
+export FASTSAM3D_CHECKPOINT_DIR="$FASTSAM3D_DIR/checkpoints/hf"
+```
+
+两个目录可以通过软链接共享不可变文件，但不要复制未下载完成的目录。严格审计
+时，生成标准 `sha256sum` manifest，其中路径相对于 checkpoint 目录：
+
+```bash
+cd "$SAM3D_CHECKPOINT_DIR"
+find . -type f -print0 | sort -z | xargs -0 sha256sum \
+  > "$AOE_MODEL_ROOT/sam3d-checkpoints.sha256"
+cd "$AOE_RETARGET_LAB_ROOT"
+
+export SAM3D_CHECKPOINT_SHA256_MANIFEST="$AOE_MODEL_ROOT/sam3d-checkpoints.sha256"
+export FASTSAM3D_CHECKPOINT_SHA256_MANIFEST="$SAM3D_CHECKPOINT_SHA256_MANIFEST"
+```
+
+### 5.4 EgoInfinity 的传递权重
+
+不要自行猜测文件名，使用 pinned EgoInfinity checkout 自带的权重安装脚本：
+
+```bash
+cd "$AOE_RETARGET_LAB_ROOT/third_party/EgoInfinity"
+bash scripts/setup_weights.sh
+cd "$AOE_RETARGET_LAB_ROOT"
+```
+
+至少检查所启用阶段使用的 detector、WiLoR、SAM2、infiller、MANO、MoGe、
+MEMFOF/ResNet34 optical flow。部分模型只在后期 phase 才加载，因此 detector
+smoke 成功并不代表权重已经齐全。MoGe 和 MEMFOF snapshot 应保留在
+`HF_HOME`，并在切换离线模式前至少完成一次联网真实加载。
+
+如果上游脚本把 MANO 文件放在 WiLoR 搜索路径之外，应按 EgoInfinity 的说明
+创建本机软链接或复制。MANO 有独立许可证，本仓库不会重新分发。
+
+### 5.5 DINOv2、GeoCalib、TAPIR 和 Open3D 兼容包
+
+compatibility launcher 会从本地源码加载 DINOv2：
+
+```bash
+git clone https://github.com/facebookresearch/dinov2.git \
+  "$AOE_RETARGET_LAB_ROOT/third_party/dinov2"
+export DINOV2_LOCAL_REPO="$AOE_RETARGET_LAB_ROOT/third_party/dinov2"
+export DINOV2_REPO_DIR="$DINOV2_LOCAL_REPO"
+```
+
+GeoCalib 的安装和 checkpoint 下载应遵循 pinned 上游说明。重建专用资产单独
+配置：
+
+```bash
+export GEOCALIB_DIR=/path/to/GeoCalib
+export TAPNET_CKPT=/path/to/bootstapir_checkpoint_v2.pt
+```
+
+如果验证过的 SAM3D runtime 需要机器专用 Open3D wheel，应安装到隔离 target
+目录，并让 Lab 的边界兼容层指向它：
+
+```bash
+python -m pip install --target "$AOE_MODEL_ROOT/open3d-compat" \
+  /path/to/validated/open3d.whl
+export SAM3D_OPEN3D_COMPAT_ROOT="$AOE_MODEL_ROOT/open3d-compat"
+```
+
+不要全局覆盖上游环境。compatibility launcher 只会在受影响的
+SAM3D/Fast-SAM3D 边界替换 Open3D import。
+
 ## 6. EgoInfinity 环境
 
 ```bash
@@ -321,12 +456,26 @@ retargeter 所需格式。
 ```bash
 source local_env.sh
 
+python scripts/check_third_party_config.py \
+  --json third_party_config_report.json
+
 $EGOINFINITY_PYTHON -c "import torch, mujoco; print('egoinfinity ok', torch.cuda.is_available())"
 $SAM3_PYTHON -c "import torch; print('sam3 ok', torch.cuda.is_available())"
 $SAM3D_PYTHON -c "import torch; print('sam3d ok', torch.cuda.is_available())"
 $RETARGETING_PYTHON -c "import mujoco, warp; print('dai-retarget ok')"
 $SPIDER_PYTHON -c "import spider, mujoco, mujoco_warp, warp; print('spider ok')"
 ```
+
+配置审计会检查解释器最终解析路径、源码目录、SAM3D/Fast-SAM3D 完整 bundle
+以及可选 SHA manifest。迁移机器时应设置 `AOE_REQUIRED_EXECUTABLE_ROOT`，
+避免解释器软链接静默解析到旧磁盘：
+
+```bash
+export AOE_REQUIRED_EXECUTABLE_ROOT=/path/to/work-disk/environments
+```
+
+联网加载通过后，再设置 `HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1` 重跑
+import/model smoke。仅检查路径存在不能代替至少一次真实权重反序列化。
 
 ## 13. Smoke demo
 
