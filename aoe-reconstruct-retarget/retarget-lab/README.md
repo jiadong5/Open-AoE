@@ -37,3 +37,4 @@ Additional references:
 
 - [Design principles](docs/PRINCIPLES.md)
 - [Script directory layout](scripts/README.md)
+- [Test suite guide](tests/README.md)
