@@ -11,10 +11,11 @@ export SAM3_PYTHON=/path/to/sam3/bin/python
 export SAM3D_PYTHON=/path/to/sam3d/bin/python
 
 export EGOINFINITY_ROOT="$AOE_RETARGET_LAB_ROOT/third_party/EgoInfinity"
-export SAM3_REPO="$AOE_RETARGET_LAB_ROOT/third_party/sam3"
-export SAM3D_REPO="$AOE_RETARGET_LAB_ROOT/third_party/sam-3d-objects"
+export DAI_RECON_ROOT="$AOE_RETARGET_LAB_ROOT/third_party/do-as-i-do/reconstruction"
+export SAM3_REPO="$DAI_RECON_ROOT/modules/sam3"
+export SAM3D_REPO="$DAI_RECON_ROOT/modules/sam-3d-objects"
 export SAM3D_CHECKPOINT_DIR="$SAM3D_REPO/checkpoints/hf"
-export FASTSAM3D_DIR="$AOE_RETARGET_LAB_ROOT/third_party/Fast-SAM3D"
+export FASTSAM3D_DIR="$DAI_RECON_ROOT/modules/Fast-SAM3D"
 export FASTSAM3D_CHECKPOINT_DIR="$FASTSAM3D_DIR/checkpoints/hf"
 # Optional isolated Python package root for a machine-specific Open3D binary
 # compatibility wheel. It must contain open3d/__init__.py.

@@ -154,18 +154,18 @@ $RETARGETING_PYTHON scripts/diagnostics/audit_gravity_frames.py \
 
 ## 4. External Assets
 
-Do-as-I-Do and EgoInfinity use different SAM versions:
+The validated default for both Retarget Lab entrypoints is the pinned
+`facebook/sam3` checkout:
 
 ```text
 Do-as-I-Do reconstruction Stage 1 -> facebook/sam3, sam3.pt
-EgoInfinity object segmentation     -> facebook/sam3.1, sam3.1_multiplex.pt
+EgoInfinity object segmentation     -> facebook/sam3, sam3.pt
 ```
 
-Do not substitute SAM3.1 for Do-as-I-Do Stage 1. Check local caches with:
+Do not silently substitute a different SAM revision. Check the local cache:
 
 ```bash
 find -L "$HF_HOME/hub/models--facebook--sam3" -name sam3.pt -print
-find -L "$HF_HOME/hub/models--facebook--sam3.1" -name sam3.1_multiplex.pt -print
 ```
 
 Other required assets may include:
@@ -181,6 +181,55 @@ HaWoR and Metric3D weights
 ```
 
 Keep all of these outside the Git repo.
+
+### Download and bind local weights
+
+Choose persistent cache and model directories on a disk with enough space.
+The third-party setup script downloads source code only; it does not download
+gated model weights.
+
+```bash
+export AOE_MODEL_ROOT=/path/to/aoe-retarget-models
+export HF_HOME=/path/to/huggingface-cache
+export TORCH_HOME=/path/to/torch-cache
+mkdir -p "$AOE_MODEL_ROOT" "$HF_HOME" "$TORCH_HOME"
+
+python -m pip install -U huggingface_hub
+hf auth login
+HF_HOME="$HF_HOME" hf download facebook/sam3
+```
+
+Accept each gated model license before downloading. For EgoInfinity, use the
+weight installer from the pinned checkout instead of guessing file names:
+
+```bash
+cd "$AOE_RETARGET_LAB_ROOT/third_party/EgoInfinity"
+bash scripts/setup_weights.sh
+cd "$AOE_RETARGET_LAB_ROOT"
+```
+
+Verify every enabled phase: detector, WiLoR, SAM2, infiller, MANO, MoGe, and
+MEMFOF/ResNet34 optical flow. MoGe and MEMFOF may be fetched only when their
+later pipeline phase is first loaded, so perform one online smoke load before
+setting `HF_HUB_OFFLINE=1`. MANO assets have a separate license and must be
+obtained and placed according to the upstream EgoInfinity/WiLoR instructions.
+
+Download the gated SAM3D Objects bundle using its pinned upstream instructions,
+then preserve the complete `checkpoints/hf` layout. Bind the same complete,
+immutable bundle to both consumers:
+
+```bash
+export SAM3_CHECKPOINT=/path/to/sam3.pt
+export SAM3_BPE_PATH="$SAM3_REPO/assets/bpe_simple_vocab_16e6.txt.gz"
+export SAM3D_CHECKPOINT_DIR="$SAM3D_REPO/checkpoints/hf"
+export FASTSAM3D_CHECKPOINT_DIR="$FASTSAM3D_DIR/checkpoints/hf"
+export TAPNET_CKPT=/path/to/bootstapir_checkpoint_v2.pt
+```
+
+After the first successful online load, run
+`python3 scripts/check_third_party_config.py` and only then enable offline
+mode. Keep tokens, weights, caches, and machine-local hash manifests out of
+Git.
 
 TAPIR is an optional Fast-SAM3D rotation-velocity prior, but its Python entry
 imports the complete pinned inference dependency set, not only `tapir_model`.

@@ -96,18 +96,17 @@ export TRANSFORMERS_OFFLINE=1
 
 ## 4. 外部模型资产
 
-Do-as-I-Do 和 EgoInfinity 使用不同 SAM 版本：
+Retarget Lab 两条入口经验证的默认版本都是 pinned `facebook/sam3`：
 
 ```text
 Do-as-I-Do reconstruction Stage 1 -> facebook/sam3, sam3.pt
-EgoInfinity object segmentation     -> facebook/sam3.1, sam3.1_multiplex.pt
+EgoInfinity object segmentation     -> facebook/sam3, sam3.pt
 ```
 
-不要把 Do-as-I-Do Stage 1 静默替换成 SAM3.1。检查 cache：
+不要静默替换成其他 SAM revision。检查本地 cache：
 
 ```bash
 find -L "$HF_HOME/hub/models--facebook--sam3" -name sam3.pt -print
-find -L "$HF_HOME/hub/models--facebook--sam3.1" -name sam3.1_multiplex.pt -print
 ```
 
 其他常见必需资产：
@@ -123,6 +122,52 @@ HaWoR and Metric3D weights
 ```
 
 这些文件都应放在 Git repo 外部。
+
+### 下载并绑定本地权重
+
+在空间充足的工作盘上创建持久化 cache 和权重目录。第三方安装脚本只下载源码，
+不会自动下载 gated 模型权重。
+
+```bash
+export AOE_MODEL_ROOT=/path/to/aoe-retarget-models
+export HF_HOME=/path/to/huggingface-cache
+export TORCH_HOME=/path/to/torch-cache
+mkdir -p "$AOE_MODEL_ROOT" "$HF_HOME" "$TORCH_HOME"
+
+python -m pip install -U huggingface_hub
+hf auth login
+HF_HOME="$HF_HOME" hf download facebook/sam3
+```
+
+先在模型页面接受相应许可证。EgoInfinity 权重应使用 pinned checkout 自带的安装
+脚本，不要自行猜文件名：
+
+```bash
+cd "$AOE_RETARGET_LAB_ROOT/third_party/EgoInfinity"
+bash scripts/setup_weights.sh
+cd "$AOE_RETARGET_LAB_ROOT"
+```
+
+应逐项验证启用阶段用到的 detector、WiLoR、SAM2、infiller、MANO、MoGe 和
+MEMFOF/ResNet34 optical flow。MoGe、MEMFOF 可能到后期 phase 首次加载时才
+下载，因此切换 `HF_HUB_OFFLINE=1` 前至少完成一次联网 smoke load。MANO
+具有独立许可证，需要按 EgoInfinity/WiLoR 上游说明自行获取并放到对应目录。
+
+SAM3D Objects 的 gated bundle 应按 pinned 上游说明下载，并保持完整
+`checkpoints/hf` 目录结构；SAM3D Objects 与 Fast-SAM3D 都应绑定同一套完整、
+不可变的文件：
+
+```bash
+export SAM3_CHECKPOINT=/path/to/sam3.pt
+export SAM3_BPE_PATH="$SAM3_REPO/assets/bpe_simple_vocab_16e6.txt.gz"
+export SAM3D_CHECKPOINT_DIR="$SAM3D_REPO/checkpoints/hf"
+export FASTSAM3D_CHECKPOINT_DIR="$FASTSAM3D_DIR/checkpoints/hf"
+export TAPNET_CKPT=/path/to/bootstapir_checkpoint_v2.pt
+```
+
+第一次联网加载成功后，运行
+`python3 scripts/check_third_party_config.py`，全部通过后再启用离线模式。
+token、权重、cache 和包含本机路径的 hash manifest 都不能提交到 Git。
 
 TAPIR 是 Fast-SAM3D 的可选旋转速度先验，但它的运行入口需要 pinned
 `requirements_inference.txt` 中的完整依赖，而不只是能够 import `tapir_model`。

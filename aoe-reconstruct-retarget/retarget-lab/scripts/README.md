@@ -4,12 +4,11 @@ The `scripts/` root is reserved for production orchestration, input adapters,
 route selection, provenance, and backend entrypoints.
 
 - `diagnostics/`: dataset screening, read-only audits, trajectory inspection,
-  explicit repair tools, and numerical validators.
+  and numerical validators.
 - `review/`: RGB overlays, mesh visualizations, contact sheets, triptychs, and
   review-pool summaries.
-- `maintenance/`: third-party setup, experiment pruning, and explicit runtime
-  patch installers. These tools change or maintain an execution environment;
-  they are not ordinary retarget entrypoints.
+- `maintenance/`: pinned third-party source setup. It changes the local
+  execution environment and is not an ordinary retarget entrypoint.
 
 Run tools from the repository root, for example:
 
@@ -17,7 +16,6 @@ Run tools from the repository root, for example:
 python scripts/diagnostics/validate_dai_raw_to_processed_hoi.py --help
 python scripts/diagnostics/screen_aoe_retarget_candidates.py --help
 python scripts/review/compose_triptych.py --help
-python scripts/maintenance/prune_experiments.py --help
 ```
 
 On a newly configured third-party machine, run this before any GPU job:
