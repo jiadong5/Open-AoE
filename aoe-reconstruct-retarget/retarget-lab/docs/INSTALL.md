@@ -69,6 +69,8 @@ The script creates:
 third_party/EgoInfinity/
 third_party/do-as-i-do/
 third_party/SPIDER/
+third_party/dinov2/
+third_party/GeoCalib/
 third_party/THIRD_PARTY_LOCK.tsv
 ```
 
@@ -79,18 +81,27 @@ script uses the official upstream repositories:
 EgoInfinity  -> https://github.com/Rice-RobotPI-Lab/EgoInfinity.git
 Do-as-I-Do  -> https://github.com/malik-group/do-as-i-do.git
 SPIDER      -> https://github.com/facebookresearch/spider.git
+DINOv2      -> https://github.com/facebookresearch/dinov2.git
+GeoCalib    -> https://github.com/cvg/GeoCalib.git
 ```
 
-For reproducible releases, pin the refs explicitly:
+The setup script defaults to the commits recorded in
+`configs/THIRD_PARTY_PINS.tsv`, including the SAM3, SAM3D Objects, and
+Fast-SAM3D reconstruction modules nested under Do-as-I-Do. To deliberately
+test different upstream revisions, override refs explicitly:
 
 ```bash
 EGOINFINITY_REF=<commit-or-tag> \
 DO_AS_I_DO_REF=<commit-or-tag> \
 SPIDER_REF=<commit-or-tag> \
+DINOV2_REF=<commit-or-tag> \
+GEOCALIB_REF=<commit-or-tag> \
 bash scripts/setup_third_party.sh
 ```
 
-`THIRD_PARTY_LOCK.tsv` records the resolved commits in your local checkout.
+`THIRD_PARTY_LOCK.tsv` records all resolved commits in your local checkout.
+The setup fails closed if Do-as-I-Do's required reconstruction modules do not
+match the release pins.
 
 ## 4. Configure Local Paths
 

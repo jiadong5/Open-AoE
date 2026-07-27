@@ -12,12 +12,14 @@ export SAM3_PYTHON=/path/to/sam3/bin/python
 export SAM3D_PYTHON=/path/to/sam3d/bin/python
 
 export EGOINFINITY_ROOT="$AOE_RETARGET_LAB_ROOT/third_party/EgoInfinity"
-export SAM3_REPO="$AOE_RETARGET_LAB_ROOT/third_party/sam3"
+export DAI_RECON_ROOT="$AOE_RETARGET_LAB_ROOT/third_party/do-as-i-do/reconstruction"
+export DAI_RECON_SCRIPTS_DIR="$DAI_RECON_ROOT/scripts"
+export SAM3_REPO="$DAI_RECON_ROOT/modules/sam3"
 export SAM3_CHECKPOINT=/path/to/sam3.pt
 export SAM3_BPE_PATH="$SAM3_REPO/assets/bpe_simple_vocab_16e6.txt.gz"
-export SAM3D_REPO="$AOE_RETARGET_LAB_ROOT/third_party/sam-3d-objects"
+export SAM3D_REPO="$DAI_RECON_ROOT/modules/sam-3d-objects"
 export SAM3D_CHECKPOINT_DIR="$SAM3D_REPO/checkpoints/hf"
-export FASTSAM3D_DIR="$AOE_RETARGET_LAB_ROOT/third_party/Fast-SAM3D"
+export FASTSAM3D_DIR="$DAI_RECON_ROOT/modules/Fast-SAM3D"
 export FASTSAM3D_CHECKPOINT_DIR="$FASTSAM3D_DIR/checkpoints/hf"
 # Optional isolated Python package root for a machine-specific Open3D binary
 # compatibility wheel. It must contain open3d/__init__.py.
@@ -45,8 +47,6 @@ export TRANSFORMERS_OFFLINE=0
 # into a disposable runtime. Keep it separate from DAI_RECON_ROOT.
 export DAI_PRISTINE_SOURCE="$AOE_RETARGET_LAB_ROOT/third_party/do-as-i-do"
 # export DAI_PRISTINE_RUNTIME="$AOE_MODEL_ROOT/pristine-do-as-i-do-runtime"
-export DAI_RECON_ROOT="$AOE_RETARGET_LAB_ROOT/third_party/do-as-i-do/reconstruction"
-export DAI_RECON_SCRIPTS_DIR="$DAI_RECON_ROOT/scripts"
 export MUJOCO_GL=egl
 export PYOPENGL_PLATFORM=egl
 export PYTHONUNBUFFERED=1

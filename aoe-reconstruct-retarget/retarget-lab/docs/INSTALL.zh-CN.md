@@ -68,6 +68,8 @@ bash scripts/setup_third_party.sh
 third_party/EgoInfinity/
 third_party/do-as-i-do/
 third_party/SPIDER/
+third_party/dinov2/
+third_party/GeoCalib/
 third_party/THIRD_PARTY_LOCK.tsv
 ```
 
@@ -77,18 +79,26 @@ third_party/THIRD_PARTY_LOCK.tsv
 EgoInfinity  -> https://github.com/Rice-RobotPI-Lab/EgoInfinity.git
 Do-as-I-Do  -> https://github.com/malik-group/do-as-i-do.git
 SPIDER      -> https://github.com/facebookresearch/spider.git
+DINOv2      -> https://github.com/facebookresearch/dinov2.git
+GeoCalib    -> https://github.com/cvg/GeoCalib.git
 ```
 
-正式复现或 release 时建议显式 pin 到 commit 或 tag：
+setup 脚本默认使用 `configs/THIRD_PARTY_PINS.tsv` 记录的验证 commit，其中也
+包括 Do-as-I-Do reconstruction 内嵌的 SAM3、SAM3D Objects 和 Fast-SAM3D。
+如果需要有意测试其他上游版本，再显式覆盖：
 
 ```bash
 EGOINFINITY_REF=<commit-or-tag> \
 DO_AS_I_DO_REF=<commit-or-tag> \
 SPIDER_REF=<commit-or-tag> \
+DINOV2_REF=<commit-or-tag> \
+GEOCALIB_REF=<commit-or-tag> \
 bash scripts/setup_third_party.sh
 ```
 
-`THIRD_PARTY_LOCK.tsv` 会记录本机实际 checkout 到的 commit。
+`THIRD_PARTY_LOCK.tsv` 会记录本机所有实际 checkout commit。如果
+Do-as-I-Do 的必要 reconstruction module 与 release pin 不一致，setup 会
+fail closed。
 
 ## 4. 配置本机路径
 
