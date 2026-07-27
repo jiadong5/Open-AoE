@@ -156,7 +156,8 @@ Validate from inexpensive to expensive:
 7. the 12-cell matrix;
 8. serial multi-scene screening.
 
-Before committing:
+Before committing, run this from `agent/retarget-lab-tested-slim`. The
+runtime-only branch intentionally omits the regression suite:
 
 ```bash
 python -m pytest -q

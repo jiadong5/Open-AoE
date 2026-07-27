@@ -37,4 +37,7 @@ Additional references:
 
 - [Design principles](docs/PRINCIPLES.md)
 - [Script directory layout](scripts/README.md)
-- [Test suite guide](tests/README.md)
+
+This runtime-only branch omits the regression test suite. Use
+`agent/retarget-lab-tested-slim` for development, validation, and the complete
+test catalog.

@@ -137,7 +137,8 @@ reward、noise、采样数或 optimizer。
 7. 12-cell matrix；
 8. 多场景串行筛选。
 
-代码提交前至少执行：
+代码提交前请切到 `agent/retarget-lab-tested-slim` 执行；runtime-only 分支有意
+不包含回归测试：
 
 ```bash
 python -m pytest -q
