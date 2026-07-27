@@ -7,10 +7,12 @@
 本文档面向 public 用户，说明如何 clone AoE Retarget Lab、接入自己的
 Open-AoE 数据、安装第三方包并运行 demo。
 
-本 repo 不会 vendor `third_party/EgoInfinity`、`third_party/do-as-i-do`、
-`third_party/SPIDER`、机器人 mesh/assets、模型权重、数据集、Hugging Face
-cache、MANO 文件、conda 环境或生成结果。第三方源码由
-`scripts/setup_third_party.sh` 在本机拉取到已 gitignore 的 `third_party/`。
+干净的 Git checkout 中有意不包含 `third_party/` 目录。本 repo 不会 vendor
+`third_party/EgoInfinity`、`third_party/do-as-i-do`、`third_party/SPIDER`、
+机器人 mesh/assets、模型权重、数据集、Hugging Face cache、MANO 文件、
+conda 环境或生成结果。`scripts/setup_third_party.sh` 会在本机创建已
+gitignore 的目录并拉取固定版本的源码，但不会下载上述其他外部资产或构建
+运行环境。
 
 ## 1. 系统要求
 
@@ -44,8 +46,8 @@ gcc/g++, cmake, ninja, pkg-config
 ## 2. Clone 本 repo
 
 ```bash
-git clone <AOE_RETARGET_LAB_GIT_URL> aoe-retarget-lab
-cd aoe-retarget-lab
+git clone https://github.com/ant-research/Open-AoE.git
+cd Open-AoE/aoe-reconstruct-retarget/retarget-lab
 
 conda create -y -n aoe-base python=3.10 pip
 conda activate aoe-base
@@ -61,6 +63,27 @@ clone 后先运行：
 ```bash
 bash scripts/setup_third_party.sh
 ```
+
+如果当前仍位于 Open-AoE 仓库根目录，也可以直接运行：
+
+```bash
+bash aoe-reconstruct-retarget/retarget-lab/scripts/setup_third_party.sh
+```
+
+执行前看不到 `third_party/` 是正常现象。脚本会自动创建该目录，不需要手动
+建立或提交任何源码快照。
+
+该 helper 只负责管理源码 checkout：
+
+- clone 或复用配置的上游 Git 仓库；
+- checkout 配置的 revision，并初始化必要的 submodule；
+- 校验嵌套 SAM3、SAM3D Objects 和 Fast-SAM3D 的固定版本；
+- 把实际 commit 写入 `third_party/THIRD_PARTY_LOCK.tsv`。
+
+它不是 Retarget Lab 完整环境的一键部署器，不会创建 Conda 环境、安装全部
+Python/CUDA 依赖、下载权重或 MANO 文件，也不会填充 Hugging Face cache。
+网络异常也可能中断 clone 或 submodule update；排除网络问题后应重新执行同一
+命令，不能把不完整的 `third_party/` 目录视为成功安装。
 
 脚本会在本机生成：
 

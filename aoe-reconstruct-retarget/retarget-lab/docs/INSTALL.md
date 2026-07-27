@@ -7,11 +7,13 @@ Navigation: [README](../README.md) | [API](API.md) | [Principles](PRINCIPLES.md)
 This guide is for public users who want to clone AoE Retarget Lab, connect
 their own Open-AoE data, install third-party packages, and run the demo scripts.
 
-This repository intentionally does not vendor `third_party/EgoInfinity`,
+The clean Git checkout intentionally does not contain a `third_party/`
+directory. This repository does not vendor `third_party/EgoInfinity`,
 `third_party/do-as-i-do`, `third_party/SPIDER`, robot meshes/assets, model
 weights, datasets, Hugging Face caches, MANO assets, conda environments, or
-generated experiment outputs. The third-party source trees are fetched locally
-with `scripts/setup_third_party.sh` and are ignored by Git.
+generated experiment outputs. `scripts/setup_third_party.sh` creates the
+gitignored directory and fetches pinned source trees locally. It does not
+download the other external assets or build the runtime environments.
 
 ## 1. System Requirements
 
@@ -45,8 +47,8 @@ Install only the environments needed for the pipelines you plan to run.
 ## 2. Clone This Repo
 
 ```bash
-git clone <AOE_RETARGET_LAB_GIT_URL> aoe-retarget-lab
-cd aoe-retarget-lab
+git clone https://github.com/ant-research/Open-AoE.git
+cd Open-AoE/aoe-reconstruct-retarget/retarget-lab
 
 conda create -y -n aoe-base python=3.10 pip
 conda activate aoe-base
@@ -62,6 +64,30 @@ Run the setup script once after cloning:
 ```bash
 bash scripts/setup_third_party.sh
 ```
+
+If you are still at the Open-AoE repository root, use:
+
+```bash
+bash aoe-reconstruct-retarget/retarget-lab/scripts/setup_third_party.sh
+```
+
+It is expected that `third_party/` does not exist before this command. The
+script creates it automatically; do not create or commit source snapshots
+manually.
+
+This helper manages source checkouts only:
+
+- it clones or reuses the configured upstream Git repositories;
+- it checks out the configured revisions and initializes required submodules;
+- it verifies the pinned nested SAM3, SAM3D Objects, and Fast-SAM3D revisions;
+- it records the resolved commits in `third_party/THIRD_PARTY_LOCK.tsv`.
+
+It is not a one-command deployment of the complete Retarget Lab. It does not
+create Conda environments, install all Python/CUDA dependencies, download
+weights or MANO assets, or populate Hugging Face caches. Network failures can
+also interrupt a clone or submodule update. Resolve the connectivity issue and
+rerun the same command; do not treat an incomplete `third_party/` directory as
+a successful setup.
 
 The script creates:
 

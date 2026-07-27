@@ -39,13 +39,26 @@ src/aoe_retarget_lab/        AoE-specific adapters and utilities
 configs/                     sample configs
 experiments/                 local experiment outputs
 docs/                        bilingual documentation
-third_party/                 local upstream clones, gitignored and created by setup
+third_party/                 absent from Git; created locally by setup
 ```
 
-This public import does not vendor EgoInfinity, Do-as-I-Do, SPIDER, robot
-assets, model weights, datasets, or generated videos. Run
-`scripts/setup_third_party.sh` after cloning to fetch upstream packages into the
-gitignored `third_party/` directory.
+The clean Git checkout intentionally has no `third_party/` directory. This
+public import does not vendor EgoInfinity, Do-as-I-Do, SPIDER, robot assets,
+model weights, datasets, or generated videos. The source-fetch script creates
+the gitignored directory and pinned local source checkouts:
+
+```bash
+# From the Open-AoE repository root:
+bash aoe-reconstruct-retarget/retarget-lab/scripts/setup_third_party.sh
+
+# Or from this Retarget Lab directory:
+bash scripts/setup_third_party.sh
+```
+
+This is a source-fetch and revision-pinning helper, not a one-command
+environment installer. It does not guarantee that every network transfer will
+finish without retry. Follow the installation guide to prepare environments,
+weights, MANO files, datasets, and caches separately.
 
 ## Pipeline Matrix
 
@@ -72,7 +85,8 @@ traj_<trajectory_6dof>__hand_<hand_source>__retarget_<retargeting>
 ## Quick Start
 
 Install the environments, fetch third-party packages, and configure external
-asset roots first:
+asset roots first. The commands below assume the current directory is
+`aoe-reconstruct-retarget/retarget-lab`:
 
 ```bash
 bash scripts/setup_third_party.sh
