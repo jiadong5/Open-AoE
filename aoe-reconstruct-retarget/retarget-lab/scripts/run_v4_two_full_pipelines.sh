@@ -23,7 +23,8 @@ sam3_cuda="${SAM3_WORKER_CUDA:-1}"
 sam3d_cuda="${SAM3D_WORKER_CUDA:-7}"
 sam3_python="${SAM3_PYTHON:?Set SAM3_PYTHON to the SAM3/SAM3.1 worker Python.}"
 sam3_repo="${SAM3_REPO:?Set SAM3_REPO to the SAM3 source checkout.}"
-sam3_bpe_path="${SAM3_BPE_PATH:-$sam3_repo/sam3/assets/bpe_simple_vocab_16e6.txt.gz}"
+sam3_bpe_path="${SAM3_BPE_PATH:-$sam3_repo/assets/bpe_simple_vocab_16e6.txt.gz}"
+sam3_checkpoint="${SAM3_CHECKPOINT:-}"
 sam3d_python="${SAM3D_PYTHON:?Set SAM3D_PYTHON to the SAM3D worker Python.}"
 sam3d_repo="${SAM3D_REPO:?Set SAM3D_REPO to the SAM 3D Objects source checkout.}"
 sam3d_conda_prefix="${SAM3D_CONDA_PREFIX:-$(dirname "$(dirname "$sam3d_python")")}"
@@ -77,11 +78,19 @@ start_workers() {
   rm -f "$sam3_socket" "$sam3_socket.ready"
   (
     cd "$repo_root/third_party/EgoInfinity"
+    local sam3_compat_args=(
+      --worker "$repo_root/third_party/EgoInfinity/scripts/sam3_worker.py"
+    )
+    if [[ -n "$sam3_checkpoint" ]]; then
+      sam3_compat_args+=(--checkpoint "$sam3_checkpoint")
+    fi
     CUDA_VISIBLE_DEVICES="$sam3_cuda" \
     HF_HOME="${HF_HOME:-$HOME/.cache/huggingface}" \
-      exec "$sam3_python" scripts/sam3_worker.py \
+    PYTHONPATH="$sam3_repo${PYTHONPATH:+:$PYTHONPATH}" \
+      exec "$sam3_python" "$repo_root/scripts/compatibility/run_sam3_worker.py" \
+        "${sam3_compat_args[@]}" \
         --socket "$sam3_socket" \
-        --version "${EGOINFINITY_SAM3_VERSION:-sam3.1}" \
+        --version "${EGOINFINITY_SAM3_VERSION:-sam3}" \
         --bpe_path "$sam3_bpe_path"
   ) > "$sam3_log" 2>&1 &
   sam3_pid=$!
@@ -96,7 +105,8 @@ start_workers() {
     SAM3D_REPO="$sam3d_repo" \
     DINOV2_LOCAL_REPO="$dinov2_local_repo" \
     DINOV2_REPO_DIR="${DINOV2_REPO_DIR:-$dinov2_local_repo}" \
-      exec "$sam3d_python" scripts/sam3d_worker.py \
+      exec "$sam3d_python" "$repo_root/scripts/compatibility/run_egoinfinity_sam3d_worker.py" \
+        --worker "$repo_root/third_party/EgoInfinity/scripts/sam3d_worker.py" \
         --socket "$sam3d_socket" \
         --repo "$sam3d_repo" \
         --quality_default "${SAM3D_QUALITY_DEFAULT:-tier1}"

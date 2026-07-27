@@ -24,6 +24,7 @@ into an Open-AoE dataset folder or a third-party source tree.
 | Installation | [docs/INSTALL.md](docs/INSTALL.md) | [docs/INSTALL.zh-CN.md](docs/INSTALL.zh-CN.md) |
 | Script API | [docs/API.md](docs/API.md) | [docs/API.zh-CN.md](docs/API.zh-CN.md) |
 | Principles | [docs/PRINCIPLES.md](docs/PRINCIPLES.md) | [docs/PRINCIPLES.zh-CN.md](docs/PRINCIPLES.zh-CN.md) |
+| Reproduction practices | [docs/REPRODUCTION_PRACTICES.md](docs/REPRODUCTION_PRACTICES.md) | [docs/REPRODUCTION_PRACTICES.zh-CN.md](docs/REPRODUCTION_PRACTICES.zh-CN.md) |
 
 Start with [Installation](docs/INSTALL.md), then use the command surface in
 [Script API](docs/API.md). The design and debugging rules are summarized in
